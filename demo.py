@@ -16,6 +16,7 @@ import pprint
 import pdb
 import time
 import cv2
+from hand_detection_export import HandDetectionExporter
 import torch
 from torch.autograd import Variable
 import torch.nn as nn
@@ -240,10 +241,11 @@ if __name__ == '__main__':
     else:
       print(f'image dir = {args.image_dir}')
       print(f'save dir = {args.save_dir}')
-      imglist = os.listdir(args.image_dir)
+      imglist = sorted(os.listdir(args.image_dir))
       num_images = len(imglist)
 
     print('Loaded Photo: {} images.'.format(num_images))
+    exporter = HandDetectionExporter(args.save_dir) if webcam_num == -1 else None
 
 
     while (num_images >= 0):
@@ -368,6 +370,13 @@ if __name__ == '__main__':
               if pascal_classes[j] == 'hand':
                 hand_dets = cls_dets.cpu().numpy()
               
+        if exporter is not None:
+          exporter.add(
+              imglist[num_images], hand_dets,
+              width=im.shape[1], height=im.shape[0],
+              obj_dets=obj_dets
+          )
+
         if vis:
           # visualization
           im2show = vis_detections_filtered_objects_PIL(im2show, obj_dets, hand_dets, thresh_hand, thresh_obj)
@@ -396,6 +405,9 @@ if __name__ == '__main__':
             if cv2.waitKey(1) & 0xFF == ord('q'):
                 break
               
+    if exporter is not None:
+        exporter.save()
+
     if webcam_num >= 0:
         cap.release()
         cv2.destroyAllWindows()
